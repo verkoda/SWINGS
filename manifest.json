@@ -1,6 +1,6 @@
 {
-  "name": "SWINGS",
-  "short_name": "SWINGS",
+  "name": "EXPO",
+  "short_name": "EXPO",
   "id": "./",
   "start_url": "./",
   "scope": "./",
@@ -9,7 +9,7 @@
   "theme_color": "#101923",
   "icons": [
     {
-      "src": "icon.svg",
+      "src": "icon.svg?v=6",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any"
