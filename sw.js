@@ -1,4 +1,4 @@
-const CACHE='swings-demo-v018-offline';
+const CACHE='swings-demo-v019-notes';
 const ASSETS=['./','./index.html','./manifest.json','./icon.svg?v=6'];
 self.addEventListener('install',e=>e.waitUntil((async()=>{const cache=await caches.open(CACHE);await cache.addAll(ASSETS.map(url=>new Request(url,{cache:'reload'})));await self.skipWaiting()})()));
 self.addEventListener('activate',e=>e.waitUntil((async()=>{await self.clients.claim();const keys=await caches.keys();await Promise.all(keys.filter(k=>k.startsWith('swings-demo-')&&k!==CACHE).map(k=>caches.delete(k)))})()));
