@@ -18,9 +18,21 @@ self.addEventListener('install',e=>e.waitUntil((async()=>{
 self.addEventListener('activate',e=>e.waitUntil((async()=>{
  await self.clients.claim();const keys=await caches.keys();await Promise.all(keys.filter(k=>k.startsWith('swings-demo-')&&k!==CACHE).map(k=>caches.delete(k)))
 })()));
+let repairInProgress=null;
+async function repairCache(cache){
+ if(repairInProgress)return repairInProgress;
+ repairInProgress=(async()=>{
+  const staged=new Map();
+  for(const path of ASSETS){const response=await fetch(new Request(path,{cache:'reload'}));if(!response.ok)return false;staged.set(path,response)}
+  if(!await verifyCache({match:async path=>staged.get(path)?.clone()}))return false;
+  for(const [path,response] of staged)await cache.put(path,response);
+  return await verifyCache(cache);
+ })();
+ try{return await repairInProgress}finally{repairInProgress=null}
+}
 self.addEventListener('message',e=>{
  if(e.data?.type!=='EXPO_CACHE_STATUS'||!e.ports[0])return;
- e.waitUntil((async()=>{let ready=false;try{const cache=await caches.open(CACHE);ready=await verifyCache(cache)}catch{}e.ports[0].postMessage({release:RELEASE,ready})})());
+ e.waitUntil((async()=>{let ready=false;try{const cache=await caches.open(CACHE);ready=await verifyCache(cache);if(!ready&&e.data.repair===true)ready=await repairCache(cache)}catch{}e.ports[0].postMessage({release:RELEASE,ready})})());
 });
 self.addEventListener('fetch',e=>{
  const r=e.request,u=new URL(r.url),scope=new URL(self.registration.scope);
