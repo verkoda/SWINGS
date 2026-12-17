@@ -1,7 +1,27 @@
-const CACHE='swings-demo-v025-fixed-viewport';
+const RELEASE='0.26',CACHE='swings-demo-v026-recovery';
 const ASSETS=['./','./index.html','./manifest.json','./icon.svg?v=7','./expo-icon-180.png?v=7','./expo-icon-192.png?v=7','./expo-icon-512.png?v=7'];
-self.addEventListener('install',e=>e.waitUntil((async()=>{const cache=await caches.open(CACHE);await cache.addAll(ASSETS.map(url=>new Request(url,{cache:'reload'})));await self.skipWaiting()})()));
-self.addEventListener('activate',e=>e.waitUntil((async()=>{await self.clients.claim();const keys=await caches.keys();await Promise.all(keys.filter(k=>k.startsWith('swings-demo-')&&k!==CACHE).map(k=>caches.delete(k)))})()));
+async function verifyCache(cache){
+ for(const path of ASSETS){
+  const response=await cache.match(path);
+  if(!response||!response.ok)return false;
+  if(path==='./'||path==='./index.html'){
+   if(!(await response.text()).includes('V0.26 · FOR REFERENCE USE ONLY'))return false;
+  }else if(path==='./manifest.json'){
+   try{const manifest=await response.json();if(manifest.start_url!=='./'||manifest.scope!=='./'||manifest.name!=='EXPO')return false}catch{return false}
+  }else if(!(await response.arrayBuffer()).byteLength)return false;
+ }
+ return true;
+}
+self.addEventListener('install',e=>e.waitUntil((async()=>{
+ try{const cache=await caches.open(CACHE);await cache.addAll(ASSETS.map(url=>new Request(url,{cache:'reload'})));if(!await verifyCache(cache))throw Error('Incomplete or inconsistent release');await self.skipWaiting()}catch(error){await caches.delete(CACHE);throw error}
+})()));
+self.addEventListener('activate',e=>e.waitUntil((async()=>{
+ await self.clients.claim();const keys=await caches.keys();await Promise.all(keys.filter(k=>k.startsWith('swings-demo-')&&k!==CACHE).map(k=>caches.delete(k)))
+})()));
+self.addEventListener('message',e=>{
+ if(e.data?.type!=='EXPO_CACHE_STATUS'||!e.ports[0])return;
+ e.waitUntil((async()=>{let ready=false;try{const cache=await caches.open(CACHE);ready=await verifyCache(cache)}catch{}e.ports[0].postMessage({release:RELEASE,ready})})());
+});
 self.addEventListener('fetch',e=>{
  const r=e.request,u=new URL(r.url),scope=new URL(self.registration.scope);
  if(r.method!=='GET'||u.origin!==scope.origin||!u.pathname.startsWith(scope.pathname))return;
