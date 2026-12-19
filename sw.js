@@ -1,11 +1,11 @@
-const RELEASE='0.26',CACHE='swings-demo-v026-recovery';
+const RELEASE='0.27',CACHE='swings-demo-v027-refinement';
 const ASSETS=['./','./index.html','./manifest.json','./icon.svg?v=7','./expo-icon-180.png?v=7','./expo-icon-192.png?v=7','./expo-icon-512.png?v=7'];
 async function verifyCache(cache){
  for(const path of ASSETS){
   const response=await cache.match(path);
   if(!response||!response.ok)return false;
   if(path==='./'||path==='./index.html'){
-   if(!(await response.text()).includes('V0.26 · FOR REFERENCE USE ONLY'))return false;
+   if(!(await response.text()).includes('V0.27 · FOR REFERENCE USE ONLY'))return false;
   }else if(path==='./manifest.json'){
    try{const manifest=await response.json();if(manifest.start_url!=='./'||manifest.scope!=='./'||manifest.name!=='EXPO')return false}catch{return false}
   }else if(!(await response.arrayBuffer()).byteLength)return false;
